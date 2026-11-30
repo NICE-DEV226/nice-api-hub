@@ -76,11 +76,13 @@ export function DownloadButton({
         ) : (
           <Download className="size-5" />
         )}
-        {phase === "minting"
-          ? "Preparing…"
-          : phase === "started"
-            ? "Download started"
-            : `Download ${choiceLabel}`}
+        <span className="min-w-0 truncate">
+          {phase === "minting"
+            ? "Preparing…"
+            : phase === "started"
+              ? "Download started"
+              : `Download ${choiceLabel}`}
+        </span>
       </button>
       {phase === "started" ? (
         <p className="mt-2.5 text-center text-xs text-fog">

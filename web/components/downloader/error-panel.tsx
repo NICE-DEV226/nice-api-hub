@@ -17,6 +17,9 @@ const HINTS: Record<string, string> = {
   daily_quota: "The daily download quota has been reached.",
   no_such_media: "None of the available formats match that request.",
   upstream_unavailable: "The source platform didn't answer. Try again in a few seconds.",
+  content_blocked:
+    "This video is protected — platforms block downloads of major-label content. Try another link.",
+  quota_exceeded: "Daily quota reached — try again after 00:00 UTC.",
   not_configured: "The downloader backend isn't configured yet.",
 };
 

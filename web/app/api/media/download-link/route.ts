@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { NahApiError, createDownloadLink } from "@/lib/nah-api";
+import { createDownloadLink, mapGatewayError } from "@/lib/nah-api";
 
 /**
  * POST /api/media/download-link { url, kind?, maxHeight?, audioFormat? }
@@ -35,10 +35,11 @@ export async function POST(request: Request) {
     const link = await createDownloadLink({ url, kind, maxHeight, audioFormat });
     return NextResponse.json(link);
   } catch (error) {
-    if (error instanceof NahApiError) {
+    const mapped = mapGatewayError(error);
+    if (mapped) {
       return NextResponse.json(
-        { code: error.code, detail: error.message },
-        { status: error.status >= 400 && error.status < 600 ? error.status : 502 },
+        { code: mapped.code, detail: mapped.detail },
+        { status: mapped.status },
       );
     }
     return NextResponse.json({ code: "upstream_error", detail: "Could not reach the downloader backend." }, { status: 502 });

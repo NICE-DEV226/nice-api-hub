@@ -125,6 +125,18 @@ export function DownloaderShell() {
       </AnimatePresence>
 
       {stage !== "resolving" ? <SessionHistory onPick={resolve} /> : null}
+
+      <details className="group w-full rounded-lg border border-edge-soft bg-panel/50 px-4 py-2.5">
+        <summary className="cursor-pointer list-none font-mono text-[11px] text-fog transition-colors hover:text-mist">
+          <span className="text-mint">$</span> how it works{" "}
+          <span className="float-right text-fog/60 transition-transform group-open:rotate-90">›</span>
+        </summary>
+        <ol className="mt-2 space-y-1 pb-1 text-xs leading-relaxed text-fog">
+          <li><span className="text-accent">1.</span> Paste a public video or audio link above.</li>
+          <li><span className="text-accent">2.</span> Pick a quality or audio format.</li>
+          <li><span className="text-accent">3.</span> Hit Download — the file streams straight to your device.</li>
+        </ol>
+      </details>
     </div>
   );
 }

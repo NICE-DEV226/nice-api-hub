@@ -6,7 +6,7 @@ import { BrandIcon } from "./brand-icon";
 export function SiteFooter() {
   return (
     <footer className="border-t border-edge-soft/60">
-      <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-8 sm:flex-row sm:justify-between">
+      <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 sm:flex-row sm:justify-between">
         <Link href="/" className="flex items-center gap-2 font-mono text-xs font-bold tracking-[0.25em] text-fog">
           <Terminal className="size-3.5" />
           nah

@@ -67,11 +67,13 @@ export function ffmpegArgs(plan: DownloadPlan, limits: Pick<StreamLimits, 'maxBy
 
   if (plan.container === 'webp') {
     // WhatsApp sticker spec: 512×512, animated WebP, no audio. White pad keeps
-    // non-square GIFs clean; fps=15 keeps the file small.
+    // non-square GIFs clean; fps=15 + first 5s keeps the file small enough.
     args.push(
       '-map',
       '0:v:0',
       '-an',
+      '-t',
+      '5',
       '-vf',
       'fps=15,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=white',
       '-c:v',

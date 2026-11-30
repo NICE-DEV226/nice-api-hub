@@ -43,6 +43,8 @@ services:
       redis: { condition: service_healthy }
     ports:
       - "${PORT:-3000}:3000"
+    volumes:
+      - ./cookies:/data
     stop_grace_period: 30s
 
   # Probes run in their own container; a Redis lock ensures a single active prober.
@@ -51,6 +53,17 @@ services:
     command: ["node", "dist/worker.js"]
     depends_on:
       redis: { condition: service_healthy }
+    volumes:
+      - ./cookies:/data
+    healthcheck:
+      disable: true
+
+  # Proof-of-origin token provider for YouTube (internal network only).
+  # Set YTDLP_POT_PROVIDER_URL=http://pot-provider:4416 and YTDLP_COOKIES_FILE=/data/cookies.txt in .env.
+  pot-provider:
+    image: brainicism/bgutil-ytdlp-pot-provider:latest
+    restart: unless-stopped
+    networks: [internal]
     healthcheck:
       disable: true
 

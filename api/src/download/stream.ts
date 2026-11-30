@@ -67,7 +67,7 @@ export function ffmpegArgs(plan: DownloadPlan, limits: Pick<StreamLimits, 'maxBy
 
   if (plan.container === 'webp') {
     // WhatsApp sticker spec: 512×512, animated WebP, no audio. White pad keeps
-    // non-square GIFs clean; fps=12 + first 5s + q60 keeps real-world files
+    // non-square GIFs clean; fps=10 + first 5s + q50 keeps real-world files
     // under the ~500KB animated-sticker budget.
     args.push(
       '-map',
@@ -76,11 +76,11 @@ export function ffmpegArgs(plan: DownloadPlan, limits: Pick<StreamLimits, 'maxBy
       '-t',
       '5',
       '-vf',
-      'fps=12,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=white',
+      'fps=10,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=white',
       '-c:v',
       'libwebp_anim',
       '-quality',
-      '60',
+      '50',
     );
   } else if (plan.transcodeMp3) args.push('-vn', '-c:a', 'libmp3lame', '-q:a', '2');
   else if (plan.inputs.length === 2) args.push('-map', '0:v:0', '-map', '1:a:0', '-c', 'copy');

@@ -15,6 +15,7 @@ export class NahApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    public attempts?: { provider?: string; outcome?: string }[],
   ) {
     super(message);
   }
@@ -35,7 +36,31 @@ async function problem(res: Response): Promise<NahApiError> {
     res.status,
     body.code ?? "upstream_error",
     body.detail ?? body.title ?? `The gateway answered ${res.status}.`,
+    body.attempts,
   );
+}
+
+export interface MappedGatewayError {
+  status: number;
+  code: string;
+  detail: string;
+}
+
+/**
+ * Map a gateway failure to a client-facing code. A provider "blocked" outcome
+ * (e.g. YouTube refusing datacenter IPs on label content) is surfaced as
+ * content_blocked so the UI can explain it instead of "try again".
+ */
+export function mapGatewayError(error: unknown): MappedGatewayError | null {
+  if (!(error instanceof NahApiError)) return null;
+  const blocked =
+    error.code === "upstream_unavailable" &&
+    (error.attempts ?? []).some((a) => a.outcome === "blocked");
+  return {
+    status: error.status >= 400 && error.status < 600 ? error.status : 502,
+    code: blocked ? "content_blocked" : error.code,
+    detail: error.message,
+  };
 }
 
 export async function resolveMedia(url: string): Promise<MediaResult> {

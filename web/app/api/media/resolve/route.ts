@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { NahApiError, resolveMedia } from "@/lib/nah-api";
+import { mapGatewayError, resolveMedia } from "@/lib/nah-api";
 
 /** POST /api/media/resolve { url } → gateway /v1/media (JSON only, small payload). */
 export async function POST(request: Request) {
@@ -19,10 +19,11 @@ export async function POST(request: Request) {
     const media = await resolveMedia(url);
     return NextResponse.json({ data: media });
   } catch (error) {
-    if (error instanceof NahApiError) {
+    const mapped = mapGatewayError(error);
+    if (mapped) {
       return NextResponse.json(
-        { code: error.code, detail: error.message },
-        { status: error.status >= 400 && error.status < 600 ? error.status : 502 },
+        { code: mapped.code, detail: mapped.detail },
+        { status: mapped.status },
       );
     }
     return NextResponse.json({ code: "upstream_error", detail: "Could not reach the downloader backend." }, { status: 502 });

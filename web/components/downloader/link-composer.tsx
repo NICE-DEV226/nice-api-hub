@@ -56,7 +56,7 @@ export function LinkComposer({ onSubmit, busy, initialUrl }: LinkComposerProps) 
           onChange={(e) => setUrl(e.target.value)}
           placeholder="Paste a video or audio link…"
           aria-label="Media URL"
-          className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-snow placeholder:text-fog/70 focus:outline-none"
+          className="h-11 min-w-0 flex-1 bg-transparent text-base text-snow placeholder:text-fog/70 focus:outline-none"
         />
         <button
           type="button"
@@ -76,7 +76,7 @@ export function LinkComposer({ onSubmit, busy, initialUrl }: LinkComposerProps) 
         {busy ? <Loader2 className="size-4 animate-spin" /> : null}
         {busy ? "Resolving…" : "Resolve"}
       </button>
-      <div className="flex min-h-5 items-center justify-center gap-2 px-1 text-xs sm:basis-full">
+      <div className="flex min-h-5 flex-wrap items-center justify-center gap-x-2 gap-y-1 px-1 text-center text-xs leading-relaxed sm:basis-full">
         {detected ? (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-mint/30 bg-mint/10 px-2.5 py-1 text-mint">
             <BrandIcon platform={detected.id} className="size-3.5" />

@@ -33,7 +33,7 @@ export function NavBar() {
             href="https://github.com/NICE-DEV226/nice-api-hub"
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-1 flex items-center gap-1.5 rounded-lg border border-edge bg-panel px-3 py-1.5 text-sm text-mist transition-colors hover:border-accent/50 hover:text-snow"
+            className="ml-1 flex h-11 w-11 items-center justify-center gap-1.5 rounded-lg border border-edge bg-panel text-mist transition-colors hover:border-accent/50 hover:text-snow sm:h-auto sm:w-auto sm:px-3 sm:py-1.5"
           >
             <BrandIcon platform="github" className="size-4" />
             <span className="hidden sm:inline">GitHub</span>

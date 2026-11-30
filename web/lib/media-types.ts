@@ -41,4 +41,5 @@ export interface ApiProblem {
   status?: number;
   code?: string;
   detail?: string;
+  attempts?: { provider?: string; outcome?: string }[];
 }

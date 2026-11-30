@@ -206,7 +206,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   async function serveDownload(
     req: FastifyRequest,
     reply: FastifyReply,
-    q: { url: string; kind?: 'video' | 'audio'; maxHeight?: number; audioFormat?: 'original' | 'mp3' },
+    q: { url: string; kind?: 'video' | 'audio'; maxHeight?: number; audioFormat?: 'original' | 'mp3'; sticker?: boolean },
     principal: Principal | null,
   ) {
     if (!config.DOWNLOAD_ENABLED) throw errors.notFound('Downloads are disabled on this deployment.');
@@ -227,6 +227,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
         kind: q.kind ?? 'video',
         maxHeight: q.maxHeight,
         audioFormat: q.audioFormat,
+        sticker: q.sticker,
       });
       const opened = await openDownload(plan, {
         ffmpegPath: config.FFMPEG_PATH,
@@ -613,6 +614,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
             kind: Type.Union([Type.Literal('video'), Type.Literal('audio')], { default: 'video' }),
             maxHeight: Type.Optional(Type.Integer({ minimum: 1, maximum: 8640, description: 'Highest video height, e.g. 720' })),
             audioFormat: Type.Optional(Type.Union([Type.Literal('original'), Type.Literal('mp3')], { description: 'For kind=audio' })),
+            sticker: Type.Optional(Type.Boolean({ description: 'Re-encode the video as a 512×512 animated WebP (WhatsApp sticker)' })),
           }),
           response: {
             200: { description: 'The media file (video/mp4, video/webm, audio/mpeg…)', type: 'string', format: 'binary' },
@@ -642,6 +644,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
             kind: Type.Optional(Type.Union([Type.Literal('video'), Type.Literal('audio')], { default: 'video' })),
             maxHeight: Type.Optional(Type.Integer({ minimum: 1, maximum: 8640 })),
             audioFormat: Type.Optional(Type.Union([Type.Literal('original'), Type.Literal('mp3')])),
+            sticker: Type.Optional(Type.Boolean()),
           }),
           response: {
             200: Type.Object({
@@ -670,6 +673,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
           kind: req.body.kind ?? 'video',
           ...(req.body.maxHeight !== undefined ? { maxHeight: req.body.maxHeight } : {}),
           ...(req.body.audioFormat !== undefined ? { audioFormat: req.body.audioFormat } : {}),
+          ...(req.body.sticker ? { sticker: true } : {}),
           exp,
         });
         return { url: `/v1/file?t=${encodeURIComponent(token)}`, expiresAt: new Date(exp * 1000).toISOString() };
@@ -866,7 +870,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       return serveDownload(
         req,
         reply,
-        { url: grant.url, kind: grant.kind, maxHeight: grant.maxHeight, audioFormat: grant.audioFormat },
+        { url: grant.url, kind: grant.kind, maxHeight: grant.maxHeight, audioFormat: grant.audioFormat, sticker: grant.sticker },
         null,
       );
     },

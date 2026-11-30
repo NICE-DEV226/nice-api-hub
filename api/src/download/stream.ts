@@ -44,6 +44,8 @@ function containerArgs(plan: DownloadPlan): string[] {
       return ['-f', 'webm'];
     case 'mp3':
       return ['-f', 'mp3'];
+    case 'webp':
+      return ['-f', 'webp'];
     default:
       return ['-f', 'matroska'];
   }
@@ -63,7 +65,21 @@ export function ffmpegArgs(plan: DownloadPlan, limits: Pick<StreamLimits, 'maxBy
     else args.push('-protocol_whitelist', 'http,https,tcp,tls,crypto', ...headerArgs(input.headers), '-i', source);
   });
 
-  if (plan.transcodeMp3) args.push('-vn', '-c:a', 'libmp3lame', '-q:a', '2');
+  if (plan.container === 'webp') {
+    // WhatsApp sticker spec: 512×512, animated WebP, no audio. White pad keeps
+    // non-square GIFs clean; fps=15 keeps the file small.
+    args.push(
+      '-map',
+      '0:v:0',
+      '-an',
+      '-vf',
+      'fps=15,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=white',
+      '-c:v',
+      'libwebp_anim',
+      '-quality',
+      '70',
+    );
+  } else if (plan.transcodeMp3) args.push('-vn', '-c:a', 'libmp3lame', '-q:a', '2');
   else if (plan.inputs.length === 2) args.push('-map', '0:v:0', '-map', '1:a:0', '-c', 'copy');
   else args.push('-map', '0', '-c', 'copy');
 

@@ -13,6 +13,7 @@ import { LinkComposer } from "./link-composer";
 import { MediaSummaryCard } from "./media-summary-card";
 import { ResolvingState } from "./resolving-state";
 import { SessionHistory } from "./session-history";
+import { StickerButton } from "./sticker-button";
 
 type Stage = "idle" | "resolving" | "ready" | "error";
 
@@ -116,6 +117,12 @@ export function DownloaderShell() {
                 mediaPlatform={media.platform}
                 request={downloadRequest}
                 choiceLabel={choice.title}
+                onError={(title, detail, code) => setFailure({ title, detail, code })}
+              />
+            ) : null}
+            {media.platform === "twitter" && media.variants.some((v) => v.kind === "video") ? (
+              <StickerButton
+                mediaUrl={media.sourceUrl || url}
                 onError={(title, detail, code) => setFailure({ title, detail, code })}
               />
             ) : null}

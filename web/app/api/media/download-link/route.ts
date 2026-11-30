@@ -13,6 +13,7 @@ export async function POST(request: Request) {
     kind?: unknown;
     maxHeight?: unknown;
     audioFormat?: unknown;
+    sticker?: unknown;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -30,9 +31,10 @@ export async function POST(request: Request) {
       ? Math.min(body.maxHeight, 8640)
       : undefined;
   const audioFormat = body.audioFormat === "mp3" || body.audioFormat === "original" ? body.audioFormat : undefined;
+  const sticker = body.sticker === true;
 
   try {
-    const link = await createDownloadLink({ url, kind, maxHeight, audioFormat });
+    const link = await createDownloadLink({ url, kind, maxHeight, audioFormat, sticker });
     return NextResponse.json(link);
   } catch (error) {
     const mapped = mapGatewayError(error);

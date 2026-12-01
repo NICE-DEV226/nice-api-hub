@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
+import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
 const jbMono = JetBrains_Mono({
@@ -11,6 +12,14 @@ export const metadata: Metadata = {
   title: "nah — media downloader",
   description:
     "Paste a link, pick a format, download. Videos and audio from YouTube, TikTok, X, Instagram, Facebook, SoundCloud and more — straight to your device.",
+  appleWebApp: {
+    capable: true,
+    title: "nah",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -23,7 +32,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${jbMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <PwaRegister />
+      </body>
     </html>
   );
 }

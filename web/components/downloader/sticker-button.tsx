@@ -11,7 +11,7 @@ interface StickerButtonProps {
 
 type Phase = "idle" | "minting" | "started";
 
-/** Secondary action: re-encode the video as a 512×512 animated WebP (WhatsApp sticker). */
+/** Secondary action: re-encode the video as a 512×512 GIF for WhatsApp's sticker maker. */
 export function StickerButton({ mediaUrl, onError }: StickerButtonProps) {
   const [phase, setPhase] = useState<Phase>("idle");
 
@@ -68,11 +68,11 @@ export function StickerButton({ mediaUrl, onError }: StickerButtonProps) {
           ? "Rendering sticker…"
           : phase === "started"
             ? "Sticker downloaded"
-            : "WhatsApp sticker (.webp)"}
+            : "WhatsApp sticker (.gif)"}
       </button>
       {phase === "started" ? (
         <p className="mt-2 text-center text-xs text-fog">
-          512×512 animated WebP — add it in WhatsApp via the sticker picker.
+          512×512 GIF — in WhatsApp: sticker icon → + → Create sticker → pick this file.
         </p>
       ) : null}
     </motion.div>

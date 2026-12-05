@@ -15,7 +15,7 @@ export interface DownloadGrant {
   kind: 'video' | 'audio';
   maxHeight?: number;
   audioFormat?: 'original' | 'mp3';
-  /** Render the video as a 512×512 animated WebP sticker. */
+  /** Render the video as a 512×512 GIF sticker. */
   sticker?: boolean;
   /** Unix seconds. */
   exp: number;

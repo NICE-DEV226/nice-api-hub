@@ -63,17 +63,17 @@ describe('planDownload — other shapes', () => {
 });
 
 describe('planDownload — sticker', () => {
-  it('plans a single video rendition as a 512×512 animated WebP', () => {
+  it('plans a single video rendition as a 512×512 GIF', () => {
     const plan = planDownload(media('tiktok').variants, { kind: 'video', sticker: true });
-    expect(plan).toMatchObject({ container: 'webp', mime: 'image/webp', extension: 'webp' });
+    expect(plan).toMatchObject({ container: 'gif', mime: 'image/gif', extension: 'gif' });
     expect(plan.inputs).toHaveLength(1);
     expect(plan.inputs[0]!.kind).toBe('video');
   });
 
-  it('encodes with libwebp_anim, square pad, no audio', () => {
+  it('encodes with the gif encoder, square pad, no audio', () => {
     const plan = planDownload(media('tiktok').variants, { kind: 'video', sticker: true });
     const args = ffmpegArgs(plan, { maxBytes: 1 }, ['pipe:3']);
-    expect(args).toEqual(expect.arrayContaining(['-c:v', 'libwebp_anim', '-an', '-f', 'webp', 'pipe:1']));
+    expect(args).toEqual(expect.arrayContaining(['-c:v', 'gif', '-an', '-f', 'gif', 'pipe:1']));
     expect(args.join(' ')).toContain('scale=512:512');
     expect(args.join(' ')).toContain('pad=512:512');
   });

@@ -80,7 +80,7 @@ export interface DownloadLinkRequest {
   kind?: "video" | "audio";
   maxHeight?: number;
   audioFormat?: "original" | "mp3";
-  /** Re-encode as a 512×512 animated WebP (WhatsApp sticker). */
+  /** Re-encode as a 512×512 GIF (WhatsApp sticker maker). */
   sticker?: boolean;
 }
 

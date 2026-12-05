@@ -1,7 +1,7 @@
 import { errors } from '../errors.js';
 import type { Variant } from '../providers/types.js';
 
-export type Container = 'mp4' | 'webm' | 'matroska' | 'm4a' | 'mp3' | 'webp' | 'raw';
+export type Container = 'mp4' | 'webm' | 'matroska' | 'm4a' | 'mp3' | 'gif' | 'raw';
 
 export interface DownloadOptions {
   kind: 'video' | 'audio';
@@ -9,7 +9,7 @@ export interface DownloadOptions {
   maxHeight?: number | undefined;
   /** For audio: `mp3` transcodes, `original` keeps the source codec. */
   audioFormat?: 'original' | 'mp3' | undefined;
-  /** Transcode the video into a 512×512 animated WebP (WhatsApp sticker). */
+  /** Transcode the video into a 512×512 GIF for WhatsApp's sticker maker. */
   sticker?: boolean | undefined;
 }
 
@@ -36,7 +36,7 @@ const CONTAINERS: Record<Container, { mime: string; ext: string }> = {
   matroska: { mime: 'video/x-matroska', ext: 'mkv' },
   m4a: { mime: 'audio/mp4', ext: 'm4a' },
   mp3: { mime: 'audio/mpeg', ext: 'mp3' },
-  webp: { mime: 'image/webp', ext: 'webp' },
+  gif: { mime: 'image/gif', ext: 'gif' },
   raw: { mime: 'application/octet-stream', ext: 'bin' },
 };
 
@@ -61,12 +61,13 @@ export function planDownload(variants: readonly Variant[], opts: DownloadOptions
   const bestAudio = (pool: Variant[], prefer?: (v: Variant) => boolean) =>
     best(pool, (v) => [prefer && !prefer(v) ? 1 : 0, direct(v) ? 0 : 1, -(v.bitrateKbps ?? 0)]);
 
-  // Sticker: one video rendition re-encoded to a square animated WebP. Height near
-  // 512p is ideal — bigger sources just cost bandwidth for the same output size.
+  // Sticker: one video rendition re-encoded to a square GIF. WhatsApp flattens
+  // animated WebP imports to a still, but its sticker maker animates GIFs.
+  // Height near 512p is ideal — bigger sources just cost bandwidth.
   if (opts.sticker) {
     const video = best(videos, (v) => [direct(v) ? 0 : 1, Math.abs((v.height ?? 0) - 512), -(v.bitrateKbps ?? 0)]);
     if (!video) throw errors.noSuchMedia('This content has no video to turn into a sticker.');
-    return make([video], 'webp');
+    return make([video], 'gif');
   }
 
   if (opts.kind === 'audio') {

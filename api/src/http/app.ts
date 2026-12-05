@@ -241,7 +241,10 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       opened.stream.on('error', (error) => req.log.warn({ err: error }, 'download stream failed'));
       reply
         .header('content-type', opened.contentType)
-        .header('content-disposition', contentDisposition(safeFilename(media.title, plan.extension)))
+        .header(
+          'content-disposition',
+          contentDisposition(plan.container === 'gif' ? `nah-sticker.${plan.extension}` : safeFilename(media.title, plan.extension)),
+        )
         .header('x-download-provider', media.provider);
       if (opened.contentLength !== undefined) reply.header('content-length', String(opened.contentLength));
       return reply.send(opened.stream);
@@ -614,7 +617,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
             kind: Type.Union([Type.Literal('video'), Type.Literal('audio')], { default: 'video' }),
             maxHeight: Type.Optional(Type.Integer({ minimum: 1, maximum: 8640, description: 'Highest video height, e.g. 720' })),
             audioFormat: Type.Optional(Type.Union([Type.Literal('original'), Type.Literal('mp3')], { description: 'For kind=audio' })),
-            sticker: Type.Optional(Type.Boolean({ description: 'Re-encode the video as a 512×512 animated WebP (WhatsApp sticker)' })),
+            sticker: Type.Optional(Type.Boolean({ description: 'Re-encode the video as a 512×512 GIF (WhatsApp sticker maker)' })),
           }),
           response: {
             200: { description: 'The media file (video/mp4, video/webm, audio/mpeg…)', type: 'string', format: 'binary' },

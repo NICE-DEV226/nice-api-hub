@@ -24,6 +24,8 @@ export async function adminRoutes(
 
   app.addHook('onRequest', async (req) => {
     const now = Date.now();
+    // Entries are only ever added on failure: drop the expired ones so a scan from many addresses cannot grow the map forever.
+    if (failures.size > 1000) for (const [ip, entry] of failures) if (entry.resetAt <= now) failures.delete(ip);
     const f = failures.get(req.ip);
     if (f && f.resetAt > now && f.count >= MAX_FAILURES) {
       throw new AppError(429, 'too_many_attempts', 'Too many failed attempts.', {

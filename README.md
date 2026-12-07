@@ -10,6 +10,7 @@ interchangeable providers with automatic failover, and a small app on top for pe
 |---|---|---|---|
 | [`cli/`](cli) | **`nah`**, the app: a terminal interface you click or type in, plus scriptable commands. Go, one static binary for Linux, macOS and Windows | People who download things | [cli/README.md](cli/README.md) |
 | [`api/`](api) | The **API**: Fastify, PostgreSQL, Redis, yt-dlp, ffmpeg. Self-hosted with Docker | Whoever runs the service, and developers integrating it | [api/README.md](api/README.md) |
+| [`web/`](web) | The **website**: paste a link in the browser, pick a format, download. Next.js, installable as an app; it talks to the API with one shared key | People who download things without installing anything | [web/README.md](web/README.md) |
 
 The two folders are independent: separate dependencies, tests, CI workflows and release tags (`cli/vX.Y.Z` for the app).
 They only meet over HTTP.

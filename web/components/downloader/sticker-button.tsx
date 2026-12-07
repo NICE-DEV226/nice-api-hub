@@ -4,6 +4,10 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, Loader2, Sticker } from "lucide-react";
 
+import { startDownload } from "@/lib/start-download";
+
+import { FileLinkHint } from "./file-link-hint";
+
 interface StickerButtonProps {
   mediaUrl: string;
   onError: (title: string, detail?: string, code?: string) => void;
@@ -14,6 +18,7 @@ type Phase = "idle" | "minting" | "started";
 /** Secondary action: re-encode the video as a 512×512 GIF for WhatsApp's sticker maker. */
 export function StickerButton({ mediaUrl, onError }: StickerButtonProps) {
   const [phase, setPhase] = useState<Phase>("idle");
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
 
   const start = async () => {
     if (phase !== "idle") return;
@@ -30,12 +35,8 @@ export function StickerButton({ mediaUrl, onError }: StickerButtonProps) {
         setPhase("idle");
         return;
       }
-      const a = document.createElement("a");
-      a.href = body.url;
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      startDownload(body.url);
+      setFileUrl(body.url);
 
       setPhase("started");
       setTimeout(() => setPhase("idle"), 8000);
@@ -75,6 +76,7 @@ export function StickerButton({ mediaUrl, onError }: StickerButtonProps) {
           512×512 GIF — in WhatsApp: sticker icon → + → Create sticker → pick this file.
         </p>
       ) : null}
+      {fileUrl ? <FileLinkHint href={fileUrl} /> : null}
     </motion.div>
   );
 }

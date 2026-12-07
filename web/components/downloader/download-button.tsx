@@ -6,6 +6,9 @@ import { CheckCircle2, Download, Loader2 } from "lucide-react";
 
 import type { DownloadLinkRequest } from "@/lib/nah-api";
 import { pushRecent } from "@/lib/session-recents";
+import { startDownload } from "@/lib/start-download";
+
+import { FileLinkHint } from "./file-link-hint";
 
 interface DownloadButtonProps {
   mediaUrl: string;
@@ -27,6 +30,7 @@ export function DownloadButton({
   onError,
 }: DownloadButtonProps) {
   const [phase, setPhase] = useState<Phase>("idle");
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
 
   const start = async () => {
     if (phase !== "idle") return;
@@ -45,12 +49,8 @@ export function DownloadButton({
       }
       // Hand the signed URL to the browser: the gateway streams the bytes
       // straight to the device — nothing large passes through this page.
-      const a = document.createElement("a");
-      a.href = body.url;
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      startDownload(body.url);
+      setFileUrl(body.url);
 
       pushRecent({ url: mediaUrl, title: mediaTitle || "Untitled media", platform: mediaPlatform, at: Date.now() });
       setPhase("started");
@@ -89,6 +89,7 @@ export function DownloadButton({
           The file is coming from the gateway directly — check your downloads.
         </p>
       ) : null}
+      {fileUrl ? <FileLinkHint href={fileUrl} /> : null}
     </motion.div>
   );
 }

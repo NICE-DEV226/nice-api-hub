@@ -33,7 +33,7 @@ import { assertPublicHttpUrl } from '../download/urlGuard.js';
 import { JobStore, type Job } from '../jobs/jobStore.js';
 import { JobRunner, toPublicJob } from '../jobs/runner.js';
 import { adminRoutes } from './adminRoutes.js';
-import { DOWNLOAD_GRANT_TTL_SECONDS, signDownloadGrant, verifyDownloadGrant } from './downloadToken.js';
+import { DOWNLOAD_GRANT_TTL_SECONDS, newGrantId, signDownloadGrant, verifyDownloadGrant } from './downloadToken.js';
 import { registerKeyRoutes, registerPublicRoutes } from './deviceRoutes.js';
 import { requireScope, type Scope } from '../gateway/scopes.js';
 import { loadThumbnail, rememberThumbnail } from './thumbnails.js';
@@ -91,6 +91,9 @@ export interface BuiltApp {
 }
 
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,128}$/;
+
+/** How many times one download link can be opened (a retry, a browser probe, a resume): enough for a flaky phone, not for a loop. */
+const MAX_GRANT_REDEMPTIONS = 6;
 
 const SCOPE_BY_ROUTE: Record<string, Scope> = {
   '/v1/keys': 'keys',
@@ -672,6 +675,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
         const token = signDownloadGrant(config.KEY_PEPPER, {
           keyId: principal.keyId,
           accountId: principal.accountId,
+          jti: newGrantId(),
           url: req.body.url,
           kind: req.body.kind ?? 'video',
           ...(req.body.maxHeight !== undefined ? { maxHeight: req.body.maxHeight } : {}),
@@ -862,6 +866,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
           200: { description: 'The media file', type: 'string', format: 'binary' },
           401: Type.Ref(ProblemSchema),
           422: Type.Ref(ProblemSchema),
+          429: Type.Ref(ProblemSchema),
           502: Type.Ref(ProblemSchema),
           503: Type.Ref(ProblemSchema),
         },
@@ -870,6 +875,21 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     async (req, reply) => {
       const grant = verifyDownloadGrant(config.KEY_PEPPER, (req.query as { t: string }).t);
       if (!grant) throw errors.unauthorized('This download link is invalid or has expired.');
+
+      // The grant is the credential, but it must not outlive its key, and one link must not be a free,
+      // unmetered tap: browsers legitimately retry or probe a download, a loop is not.
+      if (!(await keyResolver.isKeyUsable(grant.keyId))) throw errors.unauthorized('This download link is no longer valid.');
+      if (grant.jti) {
+        try {
+          const redemptions = await redis.incr(`grant:use:${grant.jti}`);
+          if (redemptions === 1) await redis.expire(`grant:use:${grant.jti}`, DOWNLOAD_GRANT_TTL_SECONDS + 60);
+          if (redemptions > MAX_GRANT_REDEMPTIONS) throw errors.tooManyAttempts(await redis.ttl(`grant:use:${grant.jti}`));
+        } catch (error) {
+          if (error instanceof AppError) throw error;
+          req.log.error({ err: error }, 'grant redemption counter unavailable');
+          if (config.RATE_LIMIT_FAIL_MODE === 'closed') throw errors.overloaded();
+        }
+      }
       return serveDownload(
         req,
         reply,

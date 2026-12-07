@@ -95,6 +95,9 @@ function mapFormat(f: Format): Variant | null {
   if (ext && IMAGE_EXT.has(ext) && !hasV && !hasA) kind = 'image';
   else if (hasV) kind = 'video';
   else if (hasA || (unknownCodecs && ext && AUDIO_EXT.has(ext))) kind = 'audio';
+  // An explicit "no video" with an unnamed audio codec is the soundtrack rendition of an HLS ladder (Pinterest's
+  // `V_HLSV4-audio1-1`): the video renditions of that ladder are video-only, so dropping it made silent downloads.
+  else if (f.vcodec === 'none' && f.acodec == null) kind = 'audio';
   else if (unknownCodecs) kind = 'video'; // generic extractors: a plain file we know nothing about
   else return null;
 

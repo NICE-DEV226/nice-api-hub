@@ -43,6 +43,42 @@ describe('planDownload — real YouTube renditions (video-only + audio-only)', (
   });
 });
 
+describe('planDownload — Pinterest (HLS ladder: video-only renditions + a separate soundtrack)', () => {
+  // Captured from a pin that offers no progressive MP4: every rendition is video-only and the sound is its own HLS playlist.
+  const hls = media('pinterest-hls').variants;
+
+  it('keeps the soundtrack rendition instead of dropping it', () => {
+    const audio = hls.filter((v) => v.kind === 'audio');
+    expect(audio).toHaveLength(1);
+    expect(audio[0]!.protocol).toBe('hls');
+  });
+
+  it('merges the best video with the soundtrack into MP4 (it used to download silently)', () => {
+    const plan = planDownload(hls, { kind: 'video' });
+    expect(plan.inputs.map((i) => i.kind)).toEqual(['video', 'audio']);
+    expect(plan.container).toBe('mp4');
+    expect(ffmpegArgs(plan, { maxBytes: 1 << 30 }).join(' ')).toContain('-map 0:v:0 -map 1:a:0 -c copy');
+  });
+
+  it('still merges the soundtrack when a lower height is asked for', () => {
+    const plan = planDownload(hls, { kind: 'video', maxHeight: 640 });
+    expect(plan.inputs[0]!.height).toBe(640);
+    expect(plan.inputs[1]!.kind).toBe('audio');
+  });
+
+  it('audio-only requests use the soundtrack directly', () => {
+    const plan = planDownload(hls, { kind: 'audio', audioFormat: 'mp3' });
+    expect(plan.inputs.map((i) => i.kind)).toEqual(['audio']);
+    expect(plan.transcodeMp3).toBe(true);
+  });
+
+  it('a pin with a progressive MP4 is still served as-is', () => {
+    const plan = planDownload(media('pinterest').variants, { kind: 'video' });
+    expect(plan.inputs).toHaveLength(1);
+    expect(plan.inputs[0]!.protocol).toBe('direct');
+  });
+});
+
 describe('planDownload — other shapes', () => {
   it('uses a complete rendition as-is (TikTok), without merging', () => {
     const plan = planDownload(media('tiktok').variants, { kind: 'video' });

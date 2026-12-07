@@ -22,6 +22,22 @@ export function isPrivateAddress(address: string): boolean {
   return PRIVATE.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
 
+const DNS_TIMEOUT_MS = 3000;
+
+/** A resolver that never answers must not hold a request (or a download slot) open: no answer counts as "does not resolve". */
+async function resolveWithin(host: string, ms: number): Promise<Array<{ address: string }>> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never[]>((resolve) => {
+    timer = setTimeout(() => resolve([]), ms);
+    timer.unref();
+  });
+  try {
+    return await Promise.race([lookup(host, { all: true }).catch(() => []), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * SSRF guard for media URLs that came from a third party. Only http(s), and every address the
  * host resolves to must be public. (DNS rebinding between this check and the connection cannot
@@ -38,7 +54,7 @@ export async function assertPublicHttpUrl(raw: string, allowPrivate = false): Pr
   if (allowPrivate) return url;
 
   const host = url.hostname.replace(/^\[|\]$/g, '');
-  const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => []);
+  const addresses = isIP(host) ? [{ address: host }] : await resolveWithin(host, DNS_TIMEOUT_MS);
   if (addresses.length === 0) throw errors.blockedUrl('The media host does not resolve.');
   if (addresses.some((a) => isPrivateAddress(a.address))) throw errors.blockedUrl('The media host resolves to a private address.');
   return url;

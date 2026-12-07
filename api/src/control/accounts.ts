@@ -175,7 +175,7 @@ export class AccountsService {
       const recovery = await this.insertKey(client, row.id, { label: 'recovery', scopes: ['recover'], createdVia: 'register' });
       await client.query('COMMIT');
       const account = toAccount(row);
-      await this.audit('account.register', 'account', account.id, { plan: input.planId, device: input.deviceName });
+      await this.audit('account.register', 'account', account.id, { plan: input.planId, device: input.deviceName }, 'device');
       return { account, key: device.key, keyMeta: device.meta, recoveryKey: recovery.key };
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
@@ -219,7 +219,7 @@ export class AccountsService {
     );
     if (!rows[0]) throw errors.notFound('Key not found.'); // someone else's key is indistinguishable from a missing one
     await this.resolver.invalidate([rows[0].key_hash]);
-    await this.audit('key.revoke', 'key', keyId, { by: 'owner' });
+    await this.audit('key.revoke', 'key', keyId, { by: 'owner' }, `account:${accountId}`);
     return toKey(rows[0]);
   }
 
@@ -295,7 +295,8 @@ export class AccountsService {
 
       const created = await this.insertKey(client, accountId, input);
       await client.query('COMMIT');
-      await this.audit('key.create', 'key', created.meta.id, { accountId, label: input.label, via: input.createdVia ?? 'admin' });
+      const via = input.createdVia ?? 'admin';
+      await this.audit('key.create', 'key', created.meta.id, { accountId, label: input.label, via }, via === 'admin' ? 'admin' : `account:${accountId}`);
       return created;
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
@@ -361,7 +362,7 @@ export class AccountsService {
       );
       await client.query('COMMIT');
       await this.resolver.invalidate([row.key_hash]);
-      await this.audit('key.rotate', 'key', keyId, { newKeyId: created.meta.id, graceSeconds });
+      await this.audit('key.rotate', 'key', keyId, { newKeyId: created.meta.id, graceSeconds }, ownerAccountId ? `account:${ownerAccountId}` : 'admin');
       return { ...created, previous: toKey(updated.rows[0]) };
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
@@ -432,9 +433,11 @@ export class AccountsService {
     await this.resolver.invalidate(rows.map((r) => r.key_hash));
   }
 
-  private async audit(action: string, targetType: string, targetId: string | null, detail: unknown): Promise<void> {
+  /** `actor` is who asked: the operator (`admin`), a customer (`account:<id>`) or a computer registering itself (`device`). */
+  private async audit(action: string, targetType: string, targetId: string | null, detail: unknown, actor = 'admin'): Promise<void> {
     await this.db
-      .query(`INSERT INTO audit_log (actor, action, target_type, target_id, detail) VALUES ('admin',$1,$2,$3,$4)`, [
+      .query(`INSERT INTO audit_log (actor, action, target_type, target_id, detail) VALUES ($1,$2,$3,$4,$5)`, [
+        actor,
         action,
         targetType,
         targetId,

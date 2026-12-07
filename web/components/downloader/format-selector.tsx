@@ -1,7 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Check, Music2, Video } from "lucide-react";
+import { Check } from "lucide-react";
 import { clsx } from "clsx";
 
 import type { FormatChoice } from "@/lib/format-options";
@@ -16,7 +15,7 @@ export function FormatSelector({ choices, selected, onSelect }: FormatSelectorPr
   const videos = choices.filter((c) => c.kind === "video");
   const audios = choices.filter((c) => c.kind === "audio");
 
-  const renderChip = (choice: FormatChoice, index: number) => {
+  const renderChoice = (choice: FormatChoice, index: number) => {
     const active = index === selected;
     return (
       <button
@@ -26,48 +25,38 @@ export function FormatSelector({ choices, selected, onSelect }: FormatSelectorPr
         aria-checked={active}
         onClick={() => onSelect(index)}
         className={clsx(
-          "relative flex min-h-14 min-w-20 flex-col items-center justify-center gap-0.5 rounded-md border px-3 py-2 transition-all",
+          "relative flex min-h-14 flex-col justify-center rounded-xl border px-3.5 py-2 text-left transition-colors",
           active
             ? "border-accent bg-accent-soft text-snow"
-            : "border-edge bg-panel-2 text-mist hover:border-fog/50 hover:text-snow",
+            : "border-edge bg-ink text-mist hover:border-fog hover:text-snow",
         )}
       >
-        {active ? (
-          <Check className="absolute right-1.5 top-1.5 size-3.5 text-accent" />
-        ) : null}
-        <span className="flex items-center gap-1.5 text-sm font-semibold">
-          {choice.kind === "audio" ? <Music2 className="size-3.5" /> : <Video className="size-3.5" />}
-          {choice.title}
-        </span>
-        {choice.detail ? (
-          <span className="max-w-full truncate text-[11px] text-fog">{choice.detail}</span>
-        ) : null}
-        {choice.badge ? (
-          <span className="text-[10px] font-medium text-amber">{choice.badge}</span>
-        ) : null}
+        {active ? <Check className="absolute right-2.5 top-2.5 size-4 text-accent" aria-hidden /> : null}
+        <span className="pr-6 font-semibold leading-snug">{choice.title}</span>
+        {choice.detail ? <span className="text-sm leading-snug text-fog">{choice.detail}</span> : null}
+        {choice.badge ? <span className="text-xs font-medium leading-snug text-amber">{choice.badge}</span> : null}
       </button>
     );
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.05 }}
-      className="w-full rounded-lg border border-edge bg-panel p-4"
-      role="radiogroup"
-      aria-label="Choose a format"
-    >
-      <p className="mb-3 font-mono text-[11px] text-fog">{"// format"}</p>
+    <div role="radiogroup" aria-label="Choose a format" className="flex flex-col gap-5">
       {videos.length > 0 ? (
-        <div className="flex flex-wrap gap-2">{videos.map((c) => renderChip(c, choices.indexOf(c)))}</div>
+        <div>
+          <p className="mb-2 text-sm font-semibold text-snow">Video</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {videos.map((c) => renderChoice(c, choices.indexOf(c)))}
+          </div>
+        </div>
       ) : null}
       {audios.length > 0 ? (
-        <>
-          <p className="mb-2 mt-4 font-mono text-[11px] text-fog">{"// audio"}</p>
-          <div className="flex flex-wrap gap-2">{audios.map((c) => renderChip(c, choices.indexOf(c)))}</div>
-        </>
+        <div>
+          <p className="mb-2 text-sm font-semibold text-snow">Audio only</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {audios.map((c) => renderChoice(c, choices.indexOf(c)))}
+          </div>
+        </div>
       ) : null}
-    </motion.div>
+    </div>
   );
 }

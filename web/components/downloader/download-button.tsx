@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { CheckCircle2, Download, Loader2 } from "lucide-react";
 
 import type { DownloadLinkRequest } from "@/lib/nah-api";
@@ -62,12 +61,12 @@ export function DownloadButton({
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+    <div>
       <button
         type="button"
         onClick={start}
         disabled={phase !== "idle"}
-        className="flex h-13 w-full items-center justify-center gap-2.5 rounded-lg bg-accent py-3.5 text-[15px] font-bold text-ink transition-all hover:bg-[#79b8ff] active:scale-[0.99] disabled:cursor-wait disabled:opacity-80"
+        className="flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-accent px-4 text-base font-semibold text-ink transition-colors hover:bg-accent-hover disabled:cursor-wait"
       >
         {phase === "minting" ? (
           <Loader2 className="size-5 animate-spin" />
@@ -85,11 +84,11 @@ export function DownloadButton({
         </span>
       </button>
       {phase === "started" ? (
-        <p className="mt-2.5 text-center text-xs text-fog">
-          The file is coming from the gateway directly — check your downloads.
+        <p className="mt-3 text-center text-sm text-mist">
+          Your download has started. Check your downloads folder.
         </p>
       ) : null}
       {fileUrl ? <FileLinkHint href={fileUrl} /> : null}
-    </motion.div>
+    </div>
   );
 }

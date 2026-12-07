@@ -30,22 +30,24 @@ export function errorHint(code?: string): string | undefined {
 export function ErrorPanel({ title, detail, onRetry }: ErrorPanelProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="w-full rounded-lg border border-rose/30 bg-panel p-5"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="w-full rounded-xl border border-rose/40 bg-rose/10 p-4"
       role="alert"
     >
       <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-rose" />
+        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-rose" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-snow">{title}</p>
-          {detail ? <p className="mt-1 text-sm leading-relaxed text-fog">{detail}</p> : null}
+          {detail ? <p className="mt-1 text-mist">{detail}</p> : null}
           {onRetry ? (
             <button
+              type="button"
               onClick={onRetry}
-              className="mt-4 inline-flex h-10 items-center gap-2 rounded-md border border-edge bg-panel-2 px-4 text-sm font-medium text-mist transition-colors hover:border-accent/50 hover:text-snow"
+              className="mt-3 inline-flex h-11 items-center gap-2 rounded-lg border border-edge bg-panel-2 px-4 font-medium text-snow transition-colors hover:border-fog"
             >
-              <RotateCcw className="size-4" />
+              <RotateCcw className="size-4" aria-hidden />
               Try again
             </button>
           ) : null}

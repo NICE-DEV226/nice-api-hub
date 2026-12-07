@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { CheckCircle2, Loader2, Sticker } from "lucide-react";
 
 import { startDownload } from "@/lib/start-download";
@@ -47,16 +46,12 @@ export function StickerButton({ mediaUrl, onError }: StickerButtonProps) {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.15 }}
-    >
+    <div>
       <button
         type="button"
         onClick={start}
         disabled={phase !== "idle"}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-edge bg-panel-2 text-sm font-medium text-mist transition-colors hover:border-accent/50 hover:text-snow disabled:cursor-wait disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-edge bg-panel-2 font-medium text-snow transition-colors hover:border-fog disabled:cursor-wait"
       >
         {phase === "minting" ? (
           <Loader2 className="size-4 animate-spin" />
@@ -72,11 +67,11 @@ export function StickerButton({ mediaUrl, onError }: StickerButtonProps) {
             : "WhatsApp sticker (.gif)"}
       </button>
       {phase === "started" ? (
-        <p className="mt-2 text-center text-xs text-fog">
-          512×512 GIF — in WhatsApp: sticker icon → + → Create sticker → pick this file.
+        <p className="mt-3 text-center text-sm text-mist">
+          512×512 GIF. In WhatsApp: sticker icon, then +, then Create sticker, then pick this file.
         </p>
       ) : null}
       {fileUrl ? <FileLinkHint href={fileUrl} /> : null}
-    </motion.div>
+    </div>
   );
 }

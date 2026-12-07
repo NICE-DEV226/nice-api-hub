@@ -8,9 +8,9 @@ interface FileLinkHintProps {
  */
 export function FileLinkHint({ href }: FileLinkHintProps) {
   return (
-    <p className="mt-2 text-center text-xs text-fog">
+    <p className="mt-3 text-center text-sm text-fog">
       Nothing happened?{" "}
-      <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">
+      <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-4">
         Open the file link
       </a>
       .

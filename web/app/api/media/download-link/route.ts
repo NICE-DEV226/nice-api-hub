@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { guard } from "@/lib/guard";
 import { createDownloadLink, mapGatewayError } from "@/lib/nah-api";
 
 /**
@@ -8,6 +9,9 @@ import { createDownloadLink, mapGatewayError } from "@/lib/nah-api";
  * browser downloads directly from the API host — bytes never transit Vercel.
  */
 export async function POST(request: Request) {
+  const refused = guard(request, "download-link", 20);
+  if (refused) return refused;
+
   let body: {
     url?: unknown;
     kind?: unknown;

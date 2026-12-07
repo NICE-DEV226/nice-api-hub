@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 
+import { guard } from "@/lib/guard";
 import { mapGatewayError, resolveMedia } from "@/lib/nah-api";
 
 /** POST /api/media/resolve { url } → gateway /v1/media (JSON only, small payload). */
 export async function POST(request: Request) {
+  const refused = guard(request, "resolve", 20);
+  if (refused) return refused;
+
   let url: string;
   try {
     const body = (await request.json()) as { url?: unknown };

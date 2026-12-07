@@ -212,10 +212,16 @@ export function ytDlpArgs(opts: YtDlpOptions, url: string): string[] {
   return args;
 }
 
-export function ytDlpPlaylistArgs(opts: YtDlpOptions, url: string): string[] {
+/** Most entries a playlist listing returns. Flat listing costs ~1 s per 40 entries: unbounded, a channel's uploads time out. */
+export const PLAYLIST_MAX_ENTRIES = 200;
+
+export function ytDlpPlaylistArgs(opts: YtDlpOptions, url: string, maxEntries = PLAYLIST_MAX_ENTRIES): string[] {
   const args = [
     '-J',
     '--flat-playlist',
+    // One more than we return, so the caller can tell "exactly N" from "N and more".
+    '--playlist-end',
+    String(maxEntries + 1),
     '--skip-download',
     '--no-warnings',
     '--ignore-config',
@@ -262,12 +268,18 @@ export function runYtDlp(opts: YtDlpOptions, url: string, signal: AbortSignal): 
   return runYtDlpCommand(opts, ytDlpArgs(opts, url), signal);
 }
 
-export async function listYtDlpPlaylist(opts: YtDlpOptions, url: string, signal: AbortSignal): Promise<{
+export interface YtDlpPlaylist {
   title: string | null;
   entries: YtDlpPlaylistEntry[];
-}> {
-  const raw = await runYtDlpCommand(opts, ytDlpPlaylistArgs(opts, url), signal);
-  const entries = (raw.entries ?? []).flatMap((entry, index) => {
+  /** There were more entries than `maxEntries`; the rest are not listed. */
+  truncated: boolean;
+}
+
+/** Pure mapping of `yt-dlp -J --flat-playlist` output. */
+export function mapYtDlpPlaylist(raw: YtDlpInfo, maxEntries = PLAYLIST_MAX_ENTRIES): YtDlpPlaylist {
+  // A link to one video is a playlist of one: answering "no entries" would turn a valid request into a failure.
+  const items = raw.entries ?? (raw.webpage_url || raw.url ? [raw] : []);
+  const entries = items.flatMap((entry, index) => {
     const candidate = safeHttpUrl(entry.webpage_url ?? entry.url);
     if (!candidate) return [];
     return [{
@@ -278,8 +290,17 @@ export async function listYtDlpPlaylist(opts: YtDlpOptions, url: string, signal:
       thumbnail: safeHttpUrl(entry.thumbnail),
     }];
   });
-  if (entries.length === 0) throw new ProviderError('bad_response', 'yt-dlp returned no playlist entries');
-  return { title: raw.title?.trim() || null, entries };
+  // Empty, private or removed: a property of the content, not a provider fault (same handling as "gone").
+  if (entries.length === 0) throw new ProviderError('unavailable', 'the playlist has no playable entries');
+  return {
+    title: raw.title?.trim() || null,
+    entries: entries.slice(0, maxEntries),
+    truncated: entries.length > maxEntries,
+  };
+}
+
+export async function listYtDlpPlaylist(opts: YtDlpOptions, url: string, signal: AbortSignal, maxEntries = PLAYLIST_MAX_ENTRIES): Promise<YtDlpPlaylist> {
+  return mapYtDlpPlaylist(await runYtDlpCommand(opts, ytDlpPlaylistArgs(opts, url, maxEntries), signal), maxEntries);
 }
 
 export function createYtDlpProvider(platform: string, priority: number, opts: YtDlpOptions): Provider {

@@ -95,6 +95,12 @@ const REQUEST_ID = /^[A-Za-z0-9._-]{8,128}$/;
 /** How many times one download link can be opened (a retry, a browser probe, a resume): enough for a flaky phone, not for a loop. */
 const MAX_GRANT_REDEMPTIONS = 6;
 
+/** Same budget as one yt-dlp extraction (see createYtDlpProvider). */
+const YTDLP_PLAYLIST_TIMEOUT_MS = 45_000;
+
+/** Playlist listings running at once (each is a yt-dlp process). */
+const MAX_CONCURRENT_PLAYLISTS = 3;
+
 const SCOPE_BY_ROUTE: Record<string, Scope> = {
   '/v1/keys': 'keys',
   '/v1/keys/:id/revoke': 'keys',
@@ -182,6 +188,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   const usage = new UsageMeter(db, metrics, app.log, config.USAGE_FLUSH_INTERVAL_MS);
   const probeStore = new ProbeStore(redis);
   const downloadSlots = new SlotLimiter(config.DOWNLOAD_MAX_CONCURRENCY);
+  const playlistSlots = new SlotLimiter(MAX_CONCURRENT_PLAYLISTS);
   const jobStore = config.JOBS_ENABLED ? new JobStore(redis, config.JOBS_TTL_SECONDS) : null;
   const jobRunner = jobStore
     ? new JobRunner({
@@ -561,19 +568,37 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
         if (principal.platforms && !principal.platforms.includes(target.platform.id)) {
           throw errors.forbidden('platform_not_allowed', `Your plan/key does not include "${target.platform.id}".`);
         }
+        // Each listing is a ~150 MB Python process: cap how many run at once instead of letting a burst exhaust memory.
+        const release = playlistSlots.tryAcquire();
+        if (!release) throw errors.overloaded(5);
         let listed: Awaited<ReturnType<typeof listYtDlpPlaylist>>;
         try {
-          listed = await listYtDlpPlaylist(ytdlp, req.query.url.trim(), AbortSignal.timeout(config.UPSTREAM_TIMEOUT_MS));
+          // Never hand the raw string to yt-dlp: its URL parser disagrees with ours on some inputs (see requestedUrl).
+          // Listing a long playlist takes seconds, like a full extraction: it gets the yt-dlp provider's budget, not the quick-API one.
+          listed = await listYtDlpPlaylist(ytdlp, target.requestedUrl, AbortSignal.timeout(Math.max(config.UPSTREAM_TIMEOUT_MS, YTDLP_PLAYLIST_TIMEOUT_MS)));
         } catch (error) {
           if (error instanceof ProviderError && error.kind === 'unavailable') throw errors.contentUnavailable();
           throw errors.providersExhausted([{ provider: 'yt-dlp', outcome: error instanceof ProviderError ? error.kind : 'internal' }]);
+        } finally {
+          release();
         }
+        // Only hand back entries the client can actually download: /v1/download refuses anything off the platform allowlist.
+        const supported = new Set(registry.availablePlatforms().map((p) => p.id));
+        const entries = listed.entries.filter((entry) => {
+          try {
+            return supported.has(resolveTarget(entry.url, registry.availablePlatforms()).platform.id);
+          } catch {
+            return false;
+          }
+        });
+        if (entries.length === 0) throw errors.contentUnavailable();
         return {
           data: {
             platform: target.platform.id,
-            sourceUrl: req.query.url.trim(),
+            sourceUrl: target.requestedUrl,
             title: listed.title,
-            entries: listed.entries,
+            entries,
+            truncated: listed.truncated,
           },
         };
       },

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { classifyYtDlpFailure, mapYtDlpInfo, ytDlpArgs, ytDlpPlaylistArgs, type YtDlpInfo } from '../src/providers/impl/ytdlp.js';
+import { classifyYtDlpFailure, mapYtDlpInfo, mapYtDlpPlaylist, ytDlpArgs, ytDlpPlaylistArgs, type YtDlpInfo } from '../src/providers/impl/ytdlp.js';
 
 // Real `yt-dlp -J` output captured on 2026-09-19, URLs truncated. See test/fixtures.
 const info = (name: string): YtDlpInfo => JSON.parse(readFileSync(new URL(`./fixtures/ytdlp-${name}.json`, import.meta.url), 'utf8'));
@@ -156,5 +156,40 @@ describe('ytDlpArgs', () => {
     expect(args).toEqual(expect.arrayContaining(['--flat-playlist', '--skip-download', '--ignore-config']));
     expect(args.slice(-2)).toEqual(['--', 'https://www.youtube.com/playlist?list=x']);
     expect(args).not.toContain('--no-playlist');
+  });
+});
+
+describe('playlist listing', () => {
+  const entry = (n: number) => ({ id: `id${n}`, url: `https://www.youtube.com/watch?v=id${n}`, title: ` Video ${n} `, duration: n });
+
+  it('maps flat entries, trims titles and skips entries without a usable URL', () => {
+    const list = mapYtDlpPlaylist({ _type: 'playlist', title: ' Mix ', entries: [entry(1), { id: 'x', url: 'javascript:alert(1)' }, entry(2)] });
+    expect(list.title).toBe('Mix');
+    expect(list.entries.map((e) => e.id)).toEqual(['id1', 'id2']);
+    expect(list.entries[0]).toMatchObject({ title: 'Video 1', durationSeconds: 1, thumbnail: null });
+    expect(list.truncated).toBe(false);
+  });
+
+  it('caps the listing and says so (one extra entry is fetched to tell "exactly N" from "N and more")', () => {
+    const entries = Array.from({ length: 6 }, (_, i) => entry(i));
+    expect(mapYtDlpPlaylist({ entries }, 5)).toMatchObject({ truncated: true, entries: expect.any(Array) });
+    expect(mapYtDlpPlaylist({ entries }, 5).entries).toHaveLength(5);
+    expect(mapYtDlpPlaylist({ entries: entries.slice(0, 5) }, 5).truncated).toBe(false);
+  });
+
+  it('a link to a single video is a playlist of one, not a failure', () => {
+    const list = mapYtDlpPlaylist({ _type: 'video', id: 'jNQXAC9IVRw', title: 'Me at the zoo', webpage_url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', duration: 19 });
+    expect(list.entries).toEqual([expect.objectContaining({ id: 'jNQXAC9IVRw', url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw' })]);
+  });
+
+  it('an empty or private playlist is "unavailable" (422), not an upstream fault (502)', () => {
+    expect(kind(() => mapYtDlpPlaylist({ _type: 'playlist', entries: [] }))).toBe('unavailable');
+    expect(kind(() => mapYtDlpPlaylist({}))).toBe('unavailable');
+  });
+
+  it('asks yt-dlp for the cap plus one and keeps the URL after --', () => {
+    const args = ytDlpPlaylistArgs({ bin: 'yt-dlp', jsRuntime: 'node' }, 'https://www.youtube.com/playlist?list=PL1', 200);
+    expect(args[args.indexOf('--playlist-end') + 1]).toBe('201');
+    expect(args.slice(-2)).toEqual(['--', 'https://www.youtube.com/playlist?list=PL1']);
   });
 });

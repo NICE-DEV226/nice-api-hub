@@ -29,6 +29,16 @@ describe('resolveTarget', () => {
     expect(resolveTarget('https://www.dailymotion.com/video/x9yfz8u_big-buck-bunny_creation?playlist=x1').url.toString()).toBe('https://www.dailymotion.com/video/x9yfz8u');
   });
 
+  it('re-serialises the requested URL so no other parser can read a different host', () => {
+    // WHATWG: host youtube.com, the rest is a path. Python urllib: userinfo "youtube.com\", host evil.example.
+    const sneaky = resolveTarget('https://www.youtube.com\\@169.254.169.254/latest/meta-data/?list=PL1');
+    expect(sneaky.url.hostname).toBe('www.youtube.com');
+    expect(sneaky.requestedUrl).not.toContain('\\');
+    expect(new URL(sneaky.requestedUrl).hostname).toBe('www.youtube.com');
+    // Playlist links keep their query (the canonical URL would drop `list`).
+    expect(resolveTarget('https://www.youtube.com/watch?v=abc&list=PL1#frag').requestedUrl).toBe('https://www.youtube.com/watch?v=abc&list=PL1');
+  });
+
   it('canonicalises so equivalent URLs share a cache key', () => {
     const a = resolveTarget('https://www.youtube.com/watch?v=abc&utm_source=x&list=PL1&t=5s#frag').url.toString();
     const b = resolveTarget('http://WWW.YOUTUBE.COM/watch?v=abc').url.toString();

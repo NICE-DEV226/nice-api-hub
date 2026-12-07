@@ -7,12 +7,10 @@ import { SiteFooter } from "@/components/site/site-footer";
 
 export default function Home() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex flex-1 flex-col">
       <NavBar />
-      <main className="flex-1">
-        <section className="relative overflow-hidden">
-          <Hero />
-        </section>
+      <main>
+        <Hero />
         <PlatformGrid />
         <HowItWorks />
         <FaqSection />

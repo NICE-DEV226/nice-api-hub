@@ -1,48 +1,38 @@
 import { BrandIcon } from "./brand-icon";
-import { Reveal } from "./reveal";
 
 const PLATFORMS = [
-  { id: "youtube", name: "YouTube", note: "video + audio, up to 4K" },
-  { id: "tiktok", name: "TikTok", note: "video, no watermark" },
-  { id: "twitter", name: "X / Twitter", note: "video + GIFs" },
-  { id: "instagram", name: "Instagram", note: "reels, posts, stories*" },
-  { id: "facebook", name: "Facebook", note: "public videos" },
-  { id: "soundcloud", name: "SoundCloud", note: "audio tracks" },
-  { id: "linkedin", name: "LinkedIn", note: "public posts" },
-  { id: "pinterest", name: "Pinterest", note: "video pins" },
-  { id: "dailymotion", name: "Dailymotion", note: "video" },
-  { id: "bluesky", name: "Bluesky", note: "video + images" },
+  { id: "youtube", name: "YouTube", note: "Video and audio, up to 4K" },
+  { id: "tiktok", name: "TikTok", note: "Video without the watermark" },
+  { id: "twitter", name: "X / Twitter", note: "Video and GIFs" },
+  { id: "instagram", name: "Instagram", note: "Reels and posts" },
+  { id: "facebook", name: "Facebook", note: "Public videos" },
+  { id: "soundcloud", name: "SoundCloud", note: "Audio tracks" },
+  { id: "linkedin", name: "LinkedIn", note: "Public posts" },
+  { id: "pinterest", name: "Pinterest", note: "Video pins" },
+  { id: "dailymotion", name: "Dailymotion", note: "Video" },
+  { id: "bluesky", name: "Bluesky", note: "Video and images" },
 ];
 
 export function PlatformGrid() {
   return (
-    <section id="platforms" className="mx-auto w-full max-w-5xl scroll-mt-20 px-4 py-16">
-      <Reveal>
-        <p className="text-center font-mono text-xs text-fog">
-          <span className="text-mint">$</span> nah platforms --list
-        </p>
-        <h2 className="mt-3 text-center text-2xl font-bold tracking-tight text-snow sm:text-3xl">
-          If it&apos;s public, it&apos;s probably here.
-        </h2>
-      </Reveal>
-      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {PLATFORMS.map((p, i) => (
-          <Reveal key={p.id} delay={i * 0.04}>
-            <div className="group flex h-full items-center gap-3 rounded-md border border-edge bg-panel p-3.5 transition-all hover:border-accent/40 hover:bg-panel-2">
-              <BrandIcon platform={p.id} className="size-6 shrink-0" />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-snow">{p.name}</p>
-                <p className="truncate text-[11px] text-fog">{p.note}</p>
-              </div>
+    <section id="platforms" className="mx-auto w-full max-w-3xl scroll-mt-16 border-t border-edge-soft px-4 py-12 sm:py-16">
+      <h2 className="text-balance text-2xl font-bold tracking-tight text-snow sm:text-3xl">
+        If it&apos;s public, it&apos;s probably here
+      </h2>
+      <ul className="mt-6 grid gap-x-10 sm:grid-cols-2">
+        {PLATFORMS.map((p) => (
+          <li key={p.id} className="flex items-center gap-4 border-b border-edge-soft py-3.5">
+            <BrandIcon platform={p.id} className="size-6 shrink-0 text-mist" />
+            <div>
+              <p className="font-semibold leading-snug text-snow">{p.name}</p>
+              <p className="text-sm leading-snug text-fog">{p.note}</p>
             </div>
-          </Reveal>
+          </li>
         ))}
-      </div>
-      <Reveal delay={0.1}>
-        <p className="mt-4 text-center text-xs text-fog/70">
-          * Availability depends on the platform — private or members-only content can&apos;t be fetched.
-        </p>
-      </Reveal>
+      </ul>
+      <p className="mt-5 text-sm text-fog">
+        Private and members-only content can&apos;t be downloaded, and availability depends on each platform.
+      </p>
     </section>
   );
 }

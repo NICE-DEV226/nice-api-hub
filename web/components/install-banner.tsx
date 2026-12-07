@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Download, Share, X } from "lucide-react";
+import { X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -28,9 +28,10 @@ function isIosSafari(): boolean {
 }
 
 /**
- * One-tap install banner. Chrome/Android fires `beforeinstallprompt` (we keep
- * the event and trigger it ourselves); iOS has no such API, so we show manual
- * Share → Add to Home Screen instructions instead. Dismissal is remembered.
+ * Install prompt, rendered as a slim bar above the page rather than floating over it, so it
+ * never covers content. Chrome/Android fires `beforeinstallprompt` (we keep the event and
+ * trigger it ourselves); iOS has no such API, so we show Share → Add to Home Screen steps.
+ * Dismissal is remembered.
  */
 export function InstallBanner() {
   // false on the server, true on the client — avoids hydration mismatch and
@@ -74,43 +75,29 @@ export function InstallBanner() {
   };
 
   return (
-    <div className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-md rounded-lg border border-edge bg-panel p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.5)] sm:inset-x-auto sm:right-6 sm:bottom-6">
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label="Dismiss"
-        className="absolute right-2 top-2 rounded-md p-1.5 text-fog transition-colors hover:bg-panel-2 hover:text-snow"
-      >
-        <X className="size-4" />
-      </button>
-      <p className="pr-6 text-sm font-semibold text-snow">Install nah</p>
-      <p className="mt-0.5 text-xs leading-relaxed text-fog">
-        {iosHint
-          ? "Tap Share, then “Add to Home Screen” for a fullscreen app."
-          : "Get the full-screen app — no browser bar, one tap to download."}
-      </p>
-      <div className="mt-3 flex items-center gap-2">
+    <div role="region" aria-label="Install nah" className="border-b border-edge bg-panel">
+      <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-2">
+        <p className="min-w-0 flex-1 text-sm text-mist">
+          {iosHint
+            ? "Add nah to your home screen: tap Share, then Add to Home Screen."
+            : "Install nah to open it in one tap, like an app."}
+        </p>
         {deferred ? (
           <button
             type="button"
             onClick={install}
-            className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-accent text-sm font-semibold text-ink transition-colors hover:bg-[#79b8ff]"
+            className="h-10 shrink-0 rounded-lg bg-accent px-4 text-sm font-semibold text-ink transition-colors hover:bg-accent-hover"
           >
-            <Download className="size-4" />
             Install
           </button>
-        ) : iosHint ? (
-          <span className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-edge bg-panel-2 text-sm text-mist">
-            <Share className="size-4" />
-            Share → Add to Home Screen
-          </span>
         ) : null}
         <button
           type="button"
           onClick={dismiss}
-          className="h-9 rounded-md px-3 text-sm text-fog transition-colors hover:text-snow"
+          aria-label="Dismiss"
+          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-fog transition-colors hover:bg-panel-2 hover:text-snow"
         >
-          Not now
+          <X className="size-5" />
         </button>
       </div>
     </div>

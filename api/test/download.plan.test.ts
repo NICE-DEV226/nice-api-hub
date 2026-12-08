@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { planDownload } from '../src/download/plan.js';
+import type { Variant } from '../src/providers/types.js';
 import { isPrivateAddress, assertPublicHttpUrl } from '../src/download/urlGuard.js';
 import { ffmpegArgs, contentDisposition, safeFilename, SlotLimiter } from '../src/download/stream.js';
 import { mapYtDlpInfo, type YtDlpInfo } from '../src/providers/impl/ytdlp.js';
@@ -84,6 +85,19 @@ describe('planDownload — other shapes', () => {
     const plan = planDownload(media('tiktok').variants, { kind: 'video' });
     expect(plan.inputs).toHaveLength(1);
     expect(plan.inputs[0]!.hasAudio).not.toBe(false);
+  });
+
+  it('merges a taller video-only rendition with audio instead of returning a shorter complete one', () => {
+    const v = (o: Partial<Variant> & { id: string; kind: Variant['kind'] }): Variant => ({ url: `https://x/${o.id}`, protocol: 'direct', ...o }) as Variant;
+    const ladder = [
+      v({ id: 'v1080', kind: 'video', height: 1080, ext: 'mp4', codec: 'avc1.640028', hasAudio: false }),
+      v({ id: 'c360', kind: 'video', height: 360, ext: 'mp4', codec: 'avc1.42001e', hasAudio: true }),
+      v({ id: 'a', kind: 'audio', ext: 'm4a', codec: 'mp4a.40.2' }),
+    ];
+    expect(planDownload(ladder, { kind: 'video', maxHeight: 1080 }).inputs.map((i) => i.id)).toEqual(['v1080', 'a']);
+    expect(planDownload(ladder, { kind: 'video', maxHeight: 360 }).inputs.map((i) => i.id)).toEqual(['c360']);
+    // no audio rendition to pair with: the complete one still wins over a silent video
+    expect(planDownload(ladder.filter((x) => x.kind === 'video'), { kind: 'video', maxHeight: 1080 }).inputs.map((i) => i.id)).toEqual(['c360']);
   });
 
   it('extracts the soundtrack from a complete video when there is no audio-only rendition', () => {

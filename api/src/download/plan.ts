@@ -89,9 +89,11 @@ export function planDownload(variants: readonly Variant[], opts: DownloadOptions
   const pool = videos.filter(eligible);
   if (pool.length === 0) throw errors.noSuchMedia(`No video rendition at or below ${limit}p.`);
 
-  // 1) A complete rendition (audio included) needs no merging.
+  // 1) A complete rendition (audio included) needs no merging, unless a taller video-only rendition
+  //    exists and there is audio to pair it with: asking for 1080p must not hand back the 360p one.
   const complete = best(pool.filter((v) => v.hasAudio !== false), (v) => [-(v.height ?? 0), direct(v) ? 0 : 1, v.ext === 'mp4' ? 0 : 1]);
-  if (complete) {
+  const tallest = Math.max(...pool.map((v) => v.height ?? 0));
+  if (complete && ((complete.height ?? 0) >= tallest || audios.length === 0)) {
     const container: Container = complete.ext === 'webm' ? 'webm' : complete.ext === 'mp4' || !complete.ext ? 'mp4' : 'matroska';
     return make([complete], container);
   }

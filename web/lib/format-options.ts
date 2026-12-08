@@ -38,6 +38,9 @@ export function buildFormatChoices(media: {
 }): FormatChoice[] {
   const choices: FormatChoice[] = [];
   const seenHeights = new Set<number>();
+  // A video-only rendition is not silent when the gateway can pair it with a separate soundtrack
+  // (YouTube, Pinterest HLS…): it merges them on download. Only warn when there is nothing to pair.
+  const hasSeparateAudio = media.variants.some((v) => v.kind === "audio");
 
   const videos = media.variants
     .filter((v) => v.kind === "video" && typeof v.height === "number" && v.height > 0)
@@ -57,7 +60,7 @@ export function buildFormatChoices(media: {
       maxHeight: h,
       title: `${h}p`,
       detail: parts.slice(1).join(" · ") || "video",
-      badge: v.hasAudio === false ? "no audio track" : undefined,
+      badge: v.hasAudio === false && !hasSeparateAudio ? "no audio track" : undefined,
     });
   }
 

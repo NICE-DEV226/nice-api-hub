@@ -63,7 +63,6 @@ async function readCapped(res: Response, limit: number): Promise<Buffer> {
   }
   return Buffer.concat(chunks);
 }
-// readcapter  function for devs with caption .
 
 export async function loadThumbnail(redis: Redis, url: string, opts: ThumbnailOptions): Promise<Thumbnail> {
   if (!(await redis.exists(allowKey(url)).catch(() => 0))) {

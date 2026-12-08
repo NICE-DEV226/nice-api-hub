@@ -36,13 +36,17 @@ export function platformIcon(platform: string): SimpleIcon | null {
   return ICONS[platform.toLowerCase()] ?? null;
 }
 
-/** Brand glyph rendered from simple-icons path data (real brand logos). */
+/**
+ * Brand glyph rendered from simple-icons path data. It takes the surrounding text
+ * colour: several brand colours (X, TikTok, Dailymotion) vanish on a dark page, and a
+ * single tone reads calmer than ten brand colours side by side.
+ */
 export function BrandIcon({ platform, className }: { platform: string; className?: string }) {
   const key = platform.toLowerCase();
   const icon = ICONS[key];
   if (icon) {
     return (
-      <svg viewBox="0 0 24 24" fill={`#${icon.hex}`} className={className} aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
         <path d={icon.path} />
       </svg>
     );

@@ -62,6 +62,8 @@ type Playlist struct {
 	SourceURL string          `json:"sourceUrl"`
 	Title     *string         `json:"title"`
 	Entries   []PlaylistEntry `json:"entries"`
+	// Truncated: the playlist is longer than Entries, which holds only the first videos.
+	Truncated bool `json:"truncated"`
 }
 
 // PlatformStatus is the public availability of one platform.

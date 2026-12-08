@@ -41,59 +41,55 @@ export function LinkComposer({ onSubmit, busy, initialUrl }: LinkComposerProps) 
     trimmed.length > 3 && !detected && /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed);
 
   return (
-    <form onSubmit={submit} className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-      <div className="group flex flex-1 items-center gap-2 rounded-lg border border-edge bg-panel p-2 transition-colors focus-within:border-accent/60">
-        <span className="ml-2 shrink-0 font-mono text-sm text-mint select-none">❯</span>
-        <input
-          type="url"
-          inputMode="url"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          required
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="Paste a video or audio link…"
-          aria-label="Media URL"
-          className="h-11 min-w-0 flex-1 bg-transparent text-base text-snow placeholder:text-fog/70 focus:outline-none"
-        />
+    <form onSubmit={submit} className="flex w-full flex-col gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
+          <input
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            required
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="Paste a video or audio link"
+            aria-label="Link to a video or audio"
+            className="h-14 w-full rounded-xl border border-edge bg-ink pl-4 pr-14 text-base text-snow placeholder:text-fog focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+          />
+          <button
+            type="button"
+            onClick={paste}
+            aria-label={pasted ? "Pasted" : "Paste from clipboard"}
+            title="Paste from clipboard"
+            className="absolute right-1.5 top-1.5 flex size-11 items-center justify-center rounded-lg text-fog transition-colors hover:bg-panel-2 hover:text-snow"
+          >
+            {pasted ? <Check className="size-5 text-mint" /> : <ClipboardPaste className="size-5" />}
+          </button>
+        </div>
         <button
-          type="button"
-          onClick={paste}
-          className="hidden h-10 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm text-fog transition-colors hover:bg-panel-2 hover:text-mist sm:flex"
-          title="Paste from clipboard"
+          type="submit"
+          aria-busy={busy}
+          className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-7 text-base font-semibold text-ink transition-colors hover:bg-accent-hover active:bg-accent-hover aria-busy:cursor-wait"
         >
-          <ClipboardPaste className="size-4" />
-          {pasted ? "Pasted" : "Paste"}
+          {busy ? <Loader2 className="size-5 animate-spin" /> : null}
+          {busy ? "Checking…" : "Check link"}
         </button>
       </div>
-      <button
-        type="submit"
-        disabled={busy || !url.trim()}
-        className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-accent px-5 text-sm font-semibold text-ink transition-all hover:bg-[#79b8ff] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:px-4"
-      >
-        {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-        {busy ? "Resolving…" : "Resolve"}
-      </button>
-      <div className="flex min-h-5 flex-wrap items-center justify-center gap-x-2 gap-y-1 px-1 text-center text-xs leading-relaxed sm:basis-full">
-        {detected ? (
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-mint/30 bg-mint/10 px-2.5 py-1 text-mint">
-            <BrandIcon platform={detected.id} className="size-3.5" />
-            {detected.name}
-            <Check className="size-3.5" />
-          </span>
-        ) : unknownHost ? (
-          <span className="inline-flex items-center gap-1.5 text-amber">
-            <TriangleAlert className="size-3.5" />
-            unrecognized site — the gateway supports 10 platforms
-          </span>
-        ) : (
-          <span className="text-fog">
-            YouTube · TikTok · X · Instagram · Facebook · SoundCloud · LinkedIn · Pinterest · Dailymotion · Bluesky
-          </span>
-        )}
-      </div>
+
+      {detected ? (
+        <p className="flex items-center gap-2 text-sm text-mist">
+          <BrandIcon platform={detected.id} className="size-4 text-mist" />
+          {detected.name} link
+          <Check className="size-4 text-mint" aria-hidden />
+        </p>
+      ) : unknownHost ? (
+        <p className="flex items-start gap-2 text-sm text-amber">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          We don&apos;t recognise this site. Check the list of supported platforms below.
+        </p>
+      ) : null}
     </form>
   );
 }

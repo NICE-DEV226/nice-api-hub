@@ -27,7 +27,8 @@ export interface DownloadPlan {
 
 const isAvc = (c?: string) => /^(avc|h264|hev|hvc|h265)/i.test(c ?? '');
 const codecPref = (c?: string) => (isAvc(c) ? 0 : /^vp0?9|^vp9/i.test(c ?? '') ? 1 : 2);
-const isAac = (v: Variant) => /^mp4a|^aac/i.test(v.codec ?? '') || v.ext === 'm4a';
+// An audio-only rendition in an MP4 container (HLS "cmfa" tracks) is AAC in practice even when the extractor does not name the codec.
+const isAac = (v: Variant) => /^mp4a|^aac/i.test(v.codec ?? '') || v.ext === 'm4a' || (v.kind === 'audio' && v.ext === 'mp4');
 const isOpus = (v: Variant) => /^opus/i.test(v.codec ?? '') || v.ext === 'webm' || v.ext === 'opus';
 
 const CONTAINERS: Record<Container, { mime: string; ext: string }> = {

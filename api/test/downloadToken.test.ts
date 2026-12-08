@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { DOWNLOAD_GRANT_TTL_SECONDS, signDownloadGrant, verifyDownloadGrant, type DownloadGrant } from '../src/http/downloadToken.js';
 
@@ -18,6 +19,12 @@ describe('download grants', () => {
     const g = grant();
     const token = signDownloadGrant(SECRET, g);
     expect(verifyDownloadGrant(SECRET, token)).toEqual(g);
+  });
+
+  it('does not accept a bare HMAC of the payload (the pepper is shared with key hashing)', () => {
+    const payload = Buffer.from(JSON.stringify(grant()), 'utf8').toString('base64url');
+    const bare = createHmac('sha256', SECRET).update(payload).digest('base64url');
+    expect(verifyDownloadGrant(SECRET, `${payload}.${bare}`)).toBeNull();
   });
 
   it('rejects a grant signed with another secret', () => {

@@ -51,6 +51,7 @@ export const PlaylistSchema = Type.Object(
         thumbnail: Type.Union([Type.String(), Type.Null()]),
       }),
     ),
+    truncated: Type.Boolean({ description: 'The playlist is longer than `entries`: only the first entries are listed.' }),
   },
   { $id: 'Playlist' },
 );

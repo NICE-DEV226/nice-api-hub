@@ -208,12 +208,22 @@ func (m *playground) resolve(url string) tea.Cmd {
 	})
 }
 
+// looksLikePlaylist reports whether the pasted link is a playlist page. A link to a video that merely carries a
+// `list=` (copied while watching inside a playlist or a Mix, or a youtu.be share) is the video the person is on:
+// they asked for that one, not for the whole list.
 func looksLikePlaylist(raw string) bool {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
 		return false
 	}
-	return u.Query().Get("list") != "" || strings.Contains(strings.ToLower(u.Path), "/playlist")
+	if strings.Contains(strings.ToLower(u.Path), "/playlist") {
+		return true
+	}
+	q := u.Query()
+	if q.Get("list") == "" || q.Get("v") != "" {
+		return false
+	}
+	return !strings.EqualFold(strings.TrimPrefix(u.Hostname(), "www."), "youtu.be")
 }
 
 // buildRows fills the quality list from the resolved media.
@@ -425,10 +435,13 @@ func (m *playground) Update(msg tea.Msg) tea.Cmd {
 		}
 		if msg.playlist != nil {
 			m.playlist, m.playlistStatus, m.state = msg.playlist, make([]string, len(msg.playlist.Entries)), pgPlaylist
+			m.toast = flash{} // before the checkpoint lookup: it may raise its own notice, which must survive
 			m.loadPlaylistCheckpoint()
 			m.in.Blur()
 			m.buildPlaylistRows()
-			m.toast = flash{}
+			if msg.playlist.Truncated && m.playlistCP == nil {
+				m.toast.set(m.d.Now(), fmt.Sprintf("Long playlist: showing the first %d videos.", len(msg.playlist.Entries)), false)
+			}
 			return nil
 		}
 		m.res, m.state = msg.res, pgResult

@@ -85,7 +85,7 @@ export function DownloaderShell() {
       : null;
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-5">
       <LinkComposer onSubmit={resolve} busy={stage === "resolving"} />
 
       <AnimatePresence mode="wait">
@@ -101,12 +101,14 @@ export function DownloaderShell() {
         ) : null}
 
         {stage === "ready" && media ? (
+          // The one moment of motion in the flow: the result settles in as a single block.
           <motion.div
             key="result"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="flex flex-col gap-4"
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col gap-5 border-t border-edge pt-5"
           >
             <MediaSummaryCard media={media} />
             <FormatSelector choices={choices} selected={selected} onSelect={setSelected} />
@@ -132,18 +134,6 @@ export function DownloaderShell() {
       </AnimatePresence>
 
       {stage !== "resolving" ? <SessionHistory onPick={resolve} /> : null}
-
-      <details className="group w-full rounded-lg border border-edge-soft bg-panel/50 px-4 py-2.5">
-        <summary className="cursor-pointer list-none font-mono text-[11px] text-fog transition-colors hover:text-mist">
-          <span className="text-mint">$</span> how it works{" "}
-          <span className="float-right text-fog/60 transition-transform group-open:rotate-90">›</span>
-        </summary>
-        <ol className="mt-2 space-y-1 pb-1 text-xs leading-relaxed text-fog">
-          <li><span className="text-accent">1.</span> Paste a public video or audio link above.</li>
-          <li><span className="text-accent">2.</span> Pick a quality or audio format.</li>
-          <li><span className="text-accent">3.</span> Hit Download — the file streams straight to your device.</li>
-        </ol>
-      </details>
     </div>
   );
 }

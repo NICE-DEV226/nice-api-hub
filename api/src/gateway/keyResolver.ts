@@ -76,6 +76,31 @@ export class KeyResolver {
     return principal;
   }
 
+  /**
+   * Is this key still allowed to act? Download grants outlive the request that minted them, so redeeming
+   * one re-checks that its key was not revoked or expired and that the account is not suspended.
+   * Cached for 30 s: a revocation reaches grants within half a minute.
+   */
+  async isKeyUsable(keyId: string, now = new Date()): Promise<boolean> {
+    const cacheKey = `keyok:${keyId}`;
+    try {
+      const cached = await this.deps.redis.get(cacheKey);
+      if (cached !== null) return cached === '1';
+    } catch {
+      // Redis unavailable: ask Postgres.
+    }
+    const { rows } = await this.deps.db.query<{ revoked_at: Date | null; expires_at: Date | null; status: string }>(
+      `SELECT k.revoked_at, k.expires_at, a.status
+         FROM api_keys k JOIN accounts a ON a.id = k.account_id
+        WHERE k.id = $1`,
+      [keyId],
+    );
+    const row = rows[0];
+    const usable = !!row && row.revoked_at === null && (row.expires_at === null || row.expires_at > now) && row.status === 'active';
+    await this.deps.redis.set(cacheKey, usable ? '1' : '0', 'EX', 30).catch(() => {});
+    return usable;
+  }
+
   async invalidate(hashes: string[]): Promise<void> {
     if (hashes.length === 0) return;
     await this.deps.redis.del(...hashes.map((h) => CACHE_PREFIX + h)).catch(() => {});

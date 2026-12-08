@@ -279,6 +279,43 @@ describe.skipIf(!hasInfra || !hasFfmpeg)('GET /v1/download (real ffmpeg, real st
     expect(payload.length).toBeGreaterThan(0);
   });
 
+  it('caps how often one download link can be opened', async () => {
+    const a = await app();
+    const mint = await a.inject({ method: 'POST', url: '/v1/download-links', headers: { authorization: `Bearer ${key}` }, payload: { url: tiktok('2') } });
+    const { url } = mint.json() as { url: string };
+
+    // A browser may probe, retry or resume a download: a handful of opens is fine…
+    for (let i = 0; i < 6; i++) expect((await a.inject({ method: 'GET', url })).statusCode).toBe(200);
+    // …a loop on a leaked link is not.
+    const seventh = await a.inject({ method: 'GET', url });
+    expect(seventh.statusCode).toBe(429);
+    expect(seventh.headers['retry-after']).toBeTruthy();
+    expect(seventh.json().code).toBe('too_many_attempts');
+
+    // Each link has its own budget.
+    const other = (await a.inject({ method: 'POST', url: '/v1/download-links', headers: { authorization: `Bearer ${key}` }, payload: { url: tiktok('2') } })).json() as { url: string };
+    expect((await a.inject({ method: 'GET', url: other.url })).statusCode).toBe(200);
+  });
+
+  it('stops honouring a link once its key is revoked or its account suspended', async () => {
+    const a = await app();
+    const headers = { authorization: `Bearer ${ADMIN_TOKEN}` };
+    const account = (await a.inject({ method: 'POST', url: '/admin/v1/accounts', headers, payload: { name: 'grants', planId: 'enterprise' } })).json().data.id as string;
+    const created = (await a.inject({ method: 'POST', url: `/admin/v1/accounts/${account}/keys`, headers, payload: { label: 'short-lived' } })).json().data as { id: string; key: string };
+    const mint = async () =>
+      ((await a.inject({ method: 'POST', url: '/v1/download-links', headers: { authorization: `Bearer ${created.key}` }, payload: { url: tiktok('2') } })).json() as { url: string }).url;
+
+    const link = await mint();
+    expect((await a.inject({ method: 'GET', url: link })).statusCode).toBe(200);
+
+    // The usable/unusable answer is cached for 30 s; drop it the way a restart or expiry would.
+    await a.inject({ method: 'POST', url: `/admin/v1/keys/${created.id}/revoke`, headers });
+    await redis.del(`keyok:${created.id}`);
+    const after = await a.inject({ method: 'GET', url: link });
+    expect(after.statusCode).toBe(401);
+    expect(after.json().detail).toMatch(/no longer valid/);
+  });
+
   it('requires an API key to mint a download link', async () => {
     const a = await app();
     const res = await a.inject({

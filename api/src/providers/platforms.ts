@@ -112,6 +112,12 @@ export interface ResolvedTarget {
   platform: Platform;
   /** Canonical URL: the cache key and what providers receive. */
   url: URL;
+  /**
+   * The URL as asked (query kept), re-serialised by the WHATWG parser. Use it instead of the raw string whenever a
+   * third-party parser (yt-dlp's Python) sees the URL: `https://youtube.com\@evil.example/` is host `youtube.com` here
+   * but host `evil.example` for Python's urllib, and re-serialising turns the backslash into a plain path character.
+   */
+  requestedUrl: string;
 }
 
 function hostMatches(hostname: string, suffix: string): boolean {
@@ -153,7 +159,8 @@ export function resolveTarget(
   url.hostname = hostname;
   url.port = '';
   url.hash = '';
+  const requestedUrl = url.toString();
   platform.canonicalize?.(url);
   url.searchParams.sort();
-  return { platform, url };
+  return { platform, url, requestedUrl };
 }

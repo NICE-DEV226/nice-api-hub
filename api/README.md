@@ -11,6 +11,8 @@ Authorization: Bearer nah_live_…
 
 Playlist URLs can be enumerated with `GET /v1/playlist?url=...`. The response contains the entries without downloading them;
 clients download each entry separately through `/v1/download`, so failures, quotas and cancellation remain per item.
+At most the first 200 entries are listed; `truncated: true` says the playlist is longer. A link to a single video is a playlist
+of one entry, and an empty or private playlist is a `422 content_unavailable`.
 
 **Contents:** [Run it](#run-your-own-gateway) · [Accounts without e-mail](#accounts-without-e-mail) · [The API](#the-api) ·
 [Downloads](#downloads-get-v1download) · [Async jobs](#asynchronous-jobs-post-v1jobs) · [Architecture](#architecture) ·
